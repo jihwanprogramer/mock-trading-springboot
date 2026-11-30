@@ -12,6 +12,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -19,7 +20,9 @@ import lombok.NoArgsConstructor;
 
 @Getter
 @Entity
-@Table(name = "trade")
+@Table(name = "trade", uniqueConstraints = {
+	@UniqueConstraint(name = "uk_trade_order_id", columnNames = "order_id")
+})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -28,7 +31,8 @@ public class Trade extends BaseEntity {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
-	@Column
+	/** One trade row per order — DB uniqueness backs Rabbit redelivery / duplicate settle. */
+	@Column(name = "order_id", unique = true)
 	private Long orderId;
 
 	@Column

@@ -8,4 +8,10 @@ import com.example.mockstalk.domain.trade.entity.Trade;
 @Repository
 public interface TradeRepository extends JpaRepository<Trade, Long>, TradeRepositoryCustom {
 
+	boolean existsByOrderId(Long orderId);
+
+	long countByOrderId(Long orderId);
+
+	long countByAccountId(Long accountId);
+
 }

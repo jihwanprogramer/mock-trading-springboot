@@ -1,0 +1,46 @@
+# Optional observability stack for parallel settlement bench realtime.
+# Does not replace or remove services in docker-compose.yml.
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.observability.yml up -d
+services:
+  pushgateway:
+    image: prom/pushgateway:v1.9.0
+    container_name: mockstalk-pushgateway
+    ports:
+      - "9091:9091"
+    networks:
+      - mockstalk-net
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: mockstalk-prometheus
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+    depends_on:
+      - pushgateway
+    networks:
+      - mockstalk-net
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: mockstalk-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_DEFAULT_THEME: dark
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    networks:
+      - mockstalk-net

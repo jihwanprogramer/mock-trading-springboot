@@ -13,6 +13,10 @@ java {
     }
 }
 
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs.add('-parameters')
+}
+
 configurations {
     compileOnly {
         extendsFrom annotationProcessor
@@ -21,6 +25,43 @@ configurations {
 
 repositories {
     mavenCentral()
+}
+
+sourceSets {
+    // Isolated from src/test so pre-existing broken unit tests do not block the bench
+    parallelBench {
+        java {
+            srcDirs = ['src/parallelBench/java']
+        }
+        resources {
+            srcDirs = ['src/parallelBench/resources']
+        }
+        compileClasspath += sourceSets.main.output + configurations.testCompileClasspath
+        runtimeClasspath += output + compileClasspath + configurations.testRuntimeClasspath
+    }
+    // Isolated account-lock IT (same reason: broken unit tests in src/test)
+    accountLockIt {
+        java {
+            srcDirs = ['src/accountLockIt/java']
+        }
+        resources {
+            srcDirs = ['src/accountLockIt/resources']
+        }
+        compileClasspath += sourceSets.main.output + configurations.testCompileClasspath
+        runtimeClasspath += output + compileClasspath + configurations.testRuntimeClasspath
+    }
+}
+
+configurations {
+    parallelBenchImplementation.extendsFrom testImplementation
+    parallelBenchRuntimeOnly.extendsFrom testRuntimeOnly
+    parallelBenchCompileOnly.extendsFrom testCompileOnly
+    parallelBenchAnnotationProcessor.extendsFrom testAnnotationProcessor
+
+    accountLockItImplementation.extendsFrom testImplementation
+    accountLockItRuntimeOnly.extendsFrom testRuntimeOnly
+    accountLockItCompileOnly.extendsFrom testCompileOnly
+    accountLockItAnnotationProcessor.extendsFrom testAnnotationProcessor
 }
 
 dependencies {
@@ -34,8 +75,6 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     testCompileOnly 'org.projectlombok:lombok'
     testAnnotationProcessor 'org.projectlombok:lombok'
-    
-
 
     // Spring Security
     implementation 'org.springframework.boot:spring-boot-starter-security'
@@ -57,17 +96,136 @@ dependencies {
     annotationProcessor "com.querydsl:querydsl-apt:5.1.0:jakarta"
     annotationProcessor "jakarta.persistence:jakarta.persistence-api:3.1.0"
     annotationProcessor "jakarta.annotation:jakarta.annotation-api:2.1.1"
-    
+
     //websocket
     implementation 'org.springframework.boot:spring-boot-starter-websocket'
     implementation 'org.glassfish.tyrus.bundles:tyrus-standalone-client:1.17'
     implementation 'com.fasterxml.jackson.core:jackson-databind'
-    
+
     //RabbitMQ
     implementation 'org.springframework.boot:spring-boot-starter-amqp'
+
+    // Testcontainers (parallel settlement benchmark IT + future ITs)
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+    testImplementation 'org.testcontainers:junit-jupiter'
+    testImplementation 'org.testcontainers:mysql'
+    testImplementation 'org.testcontainers:rabbitmq'
+    testImplementation 'org.testcontainers:testcontainers'
 
 }
 
 tasks.named('test') {
-    useJUnitPlatform()
+    useJUnitPlatform {
+        excludeTags 'parallel-benchmark', 'account-lock-it'
+    }
+}
+
+tasks.register('accountLockIT', Test) {
+    description = 'Account-scoped lock + duplicate settle hardening integration tests (Testcontainers)'
+    group = 'verification'
+    testClassesDirs = sourceSets.accountLockIt.output.classesDirs
+    classpath = sourceSets.accountLockIt.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'account-lock-it'
+    }
+    filter {
+        includeTestsMatching '*.AccountSettleHardeningIT'
+    }
+    ['DOCKER_HOST', 'DOCKER_API_VERSION', 'DOCKER_CONTEXT', 'DOCKER_CONFIG',
+     'TESTCONTAINERS_HOST_OVERRIDE', 'TESTCONTAINERS_RYUK_DISABLED'].each { name ->
+        def value = System.getenv(name)
+        if (value != null && !value.isBlank()) {
+            environment name, value
+        }
+    }
+    def dockerHost = System.getenv('DOCKER_HOST') ?: System.getProperty('docker.host')
+    if (dockerHost) {
+        systemProperty 'docker.host', dockerHost
+    }
+    def apiVersion = System.getenv('DOCKER_API_VERSION') ?: System.getProperty('api.version') ?: '1.44'
+    systemProperty 'api.version', apiVersion
+    outputs.upToDateWhen { false }
+    testLogging {
+        showStandardStreams = true
+        events 'passed', 'skipped', 'failed', 'standardOut', 'standardError'
+    }
+    timeout = java.time.Duration.ofMinutes(30)
+}
+
+def parallelBenchOrderCount = (project.findProperty('orderCount') ?: '1000').toString()
+def parallelBenchRepeats = (project.findProperty('repeats') ?: '3').toString()
+def parallelBenchConsumers = (project.findProperty('consumers') ?: '1,2,4,8').toString()
+def parallelBenchAccounts = (project.findProperty('accounts') ?: '1').toString()
+def parallelBenchRunId = (project.findProperty('runId')
+    ?: ("run-" + java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern('yyyyMMdd-HHmmss')))).toString()
+
+// Fail fast: -PorderCount must be a positive integer (applied to setup/publish/verify/metrics)
+def parsedOrderCount
+try {
+    parsedOrderCount = Integer.parseInt(parallelBenchOrderCount)
+} catch (NumberFormatException e) {
+    throw new GradleException("orderCount must be a positive integer, got: '${parallelBenchOrderCount}'")
+}
+if (parsedOrderCount < 1) {
+    throw new GradleException("orderCount must be a positive integer (>=1), got: ${parsedOrderCount}")
+}
+def parsedAccounts
+try {
+    parsedAccounts = Integer.parseInt(parallelBenchAccounts)
+} catch (NumberFormatException e) {
+    throw new GradleException("accounts must be a positive integer, got: '${parallelBenchAccounts}'")
+}
+if (parsedAccounts < 1) {
+    throw new GradleException("accounts must be a positive integer (>=1), got: ${parsedAccounts}")
+}
+
+def configureParallelSettlementTask = { Test task ->
+    task.description = 'Run RabbitMQ consumer parallel settlement benchmark (test-only per-order fan-out)'
+    task.group = 'verification'
+    task.testClassesDirs = sourceSets.parallelBench.output.classesDirs
+    task.classpath = sourceSets.parallelBench.runtimeClasspath
+    task.useJUnitPlatform {
+        includeTags 'parallel-benchmark'
+    }
+    task.filter {
+        includeTestsMatching '*.ParallelSettlementBenchmarkIT'
+    }
+    task.systemProperty 'orderCount', parallelBenchOrderCount
+    task.systemProperty 'bench.repeats', parallelBenchRepeats
+    task.systemProperty 'bench.consumers', parallelBenchConsumers
+    task.systemProperty 'bench.accounts', parallelBenchAccounts
+    task.systemProperty 'bench.runId', parallelBenchRunId
+    // Optional: host Pushgateway when using docker-compose.observability.yml
+    if (project.hasProperty('pushgatewayUrl')) {
+        task.systemProperty 'bench.pushgateway.url', project.property('pushgatewayUrl')
+    }
+    // Forward Docker/Testcontainers env into the forked test worker (Windows Desktop Engine 29 needs api.version).
+    ['DOCKER_HOST', 'DOCKER_API_VERSION', 'DOCKER_CONTEXT', 'DOCKER_CONFIG',
+     'TESTCONTAINERS_HOST_OVERRIDE', 'TESTCONTAINERS_RYUK_DISABLED', 'BENCH_PUSHGATEWAY_URL'].each { name ->
+        def value = System.getenv(name)
+        if (value != null && !value.isBlank()) {
+            task.environment name, value
+        }
+    }
+    def dockerHost = System.getenv('DOCKER_HOST') ?: System.getProperty('docker.host')
+    if (dockerHost) {
+        task.systemProperty 'docker.host', dockerHost
+    }
+    def apiVersion = System.getenv('DOCKER_API_VERSION') ?: System.getProperty('api.version') ?: '1.44'
+    task.systemProperty 'api.version', apiVersion
+    task.outputs.upToDateWhen { false }
+    task.testLogging {
+        showStandardStreams = true
+        events 'passed', 'skipped', 'failed', 'standardOut', 'standardError'
+    }
+    // Allow long settle runs (esp. high orderCount under account Redisson lock)
+    task.timeout = java.time.Duration.ofMinutes(60)
+}
+
+tasks.register('parallelBenchmark', Test) {
+    configureParallelSettlementTask(it)
+}
+
+tasks.register('parallelSettlement', Test) {
+    configureParallelSettlementTask(it)
 }

@@ -1,0 +1,121 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Rabbit Consumers",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "targets": [{ "expr": "mockstalk_bench_rabbit_consumers", "legendFormat": "{{rabbit_consumers}}", "refId": "A" }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" },
+      "fieldConfig": { "defaults": { "unit": "none" } }
+    },
+    {
+      "type": "stat",
+      "title": "Settled",
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+      "targets": [{ "expr": "mockstalk_bench_settled", "legendFormat": "settled", "refId": "A" }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value", "graphMode": "area" }
+    },
+    {
+      "type": "stat",
+      "title": "TPS",
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
+      "targets": [{ "expr": "mockstalk_bench_tps", "legendFormat": "tps", "refId": "A" }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value", "graphMode": "area" },
+      "fieldConfig": { "defaults": { "unit": "ops", "decimals": 2 } }
+    },
+    {
+      "type": "stat",
+      "title": "Avg Latency (ms)",
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+      "targets": [{ "expr": "mockstalk_bench_avg_latency_ms", "legendFormat": "avg", "refId": "A" }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value", "graphMode": "area" },
+      "fieldConfig": { "defaults": { "unit": "ms", "decimals": 2 } }
+    },
+    {
+      "type": "stat",
+      "title": "Lock Failures",
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+      "targets": [{ "expr": "mockstalk_bench_lock_failures", "legendFormat": "lockFail", "refId": "A" }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" },
+      "fieldConfig": { "defaults": { "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "red", "value": 1 } ] } } }
+    },
+    {
+      "type": "stat",
+      "title": "Queue Depth",
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
+      "targets": [{ "expr": "mockstalk_bench_queue_depth", "legendFormat": "depth", "refId": "A" }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value", "graphMode": "area" }
+    },
+    {
+      "type": "timeseries",
+      "title": "Settled over time (by Rabbit Consumer)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "targets": [{ "expr": "mockstalk_bench_settled", "legendFormat": "c={{rabbit_consumers}} r={{repeat}}", "refId": "A" }],
+      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line", "fillOpacity": 10, "spanNulls": true } } }
+    },
+    {
+      "type": "timeseries",
+      "title": "TPS by Rabbit Consumer",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "targets": [{ "expr": "mockstalk_bench_tps", "legendFormat": "c={{rabbit_consumers}} r={{repeat}}", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "ops", "custom": { "drawStyle": "line", "fillOpacity": 10 } } }
+    },
+    {
+      "type": "timeseries",
+      "title": "Avg settle latency (ms)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+      "targets": [{ "expr": "mockstalk_bench_avg_latency_ms", "legendFormat": "c={{rabbit_consumers}}", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "ms", "custom": { "drawStyle": "line", "fillOpacity": 8 } } }
+    },
+    {
+      "type": "timeseries",
+      "title": "Failures / Lock failures",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+      "targets": [
+        { "expr": "mockstalk_bench_failures", "legendFormat": "failures c={{rabbit_consumers}}", "refId": "A" },
+        { "expr": "mockstalk_bench_lock_failures", "legendFormat": "lockFail c={{rabbit_consumers}}", "refId": "B" }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Bench queue depth (bench.settle)",
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 20 },
+      "targets": [{ "expr": "mockstalk_bench_queue_depth", "legendFormat": "c={{rabbit_consumers}}", "refId": "A" }]
+    },
+    {
+      "type": "timeseries",
+      "title": "Integrity: duplicates / redis leftover",
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 20 },
+      "targets": [
+        { "expr": "mockstalk_bench_duplicate_trade_orders", "legendFormat": "dup c={{rabbit_consumers}}", "refId": "A" },
+        { "expr": "mockstalk_bench_redis_leftover", "legendFormat": "redisLeft c={{rabbit_consumers}}", "refId": "B" }
+      ]
+    },
+    {
+      "type": "bargauge",
+      "title": "Setup vs Settle time (ms)",
+      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 27 },
+      "targets": [
+        { "expr": "mockstalk_bench_setup_ms", "legendFormat": "setup c={{rabbit_consumers}} r={{repeat}}", "refId": "A" },
+        { "expr": "mockstalk_bench_settle_ms", "legendFormat": "settle c={{rabbit_consumers}} r={{repeat}}", "refId": "B" }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "displayMode": "gradient", "orientation": "horizontal" }
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "style": "dark",
+  "tags": ["mockstalk", "rabbit", "settlement", "bench"],
+  "templating": { "list": [] },
+  "time": { "from": "now-15m", "to": "now" },
+  "timezone": "browser",
+  "title": "mockstalk-rabbit-consumer-compare",
+  "uid": "mockstalk-rabbit-consumer-compare",
+  "version": 1
+}

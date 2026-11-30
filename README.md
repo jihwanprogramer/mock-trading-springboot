@@ -124,7 +124,7 @@ flowchart TD
 | 데이터베이스 | MySQL 8.0 | 서비스 데이터 저장 |
 | 캐시 | Redis | 현재가 및 대기 주문 관리 |
 | 메시징 | RabbitMQ | 시세 이벤트 비동기 처리 |
-| 동시성 제어 | Redisson | 주문 단위 분산 락 |
+| 동시성 제어 | Redisson | 계좌 단위 분산 락 (SpEL + watchdog) |
 | 외부 API | 한국투자증권, 네이버 검색 API | 주식 시세 및 뉴스 |
 | 배포 | Docker, GitHub Actions, AWS ECR, ECS Fargate | 빌드 및 배포 |
 | 테스트 | JUnit 5, Mockito, AssertJ, Testcontainers | 단위 및 통합 테스트 |
@@ -189,11 +189,11 @@ TradeService
 
 | 단계 | 적용 내용 |
 |:---:|---|
-| 1 | 주문 ID를 기준으로 Redisson 분산 락 적용 |
-| 2 | 락 획득 후 DB에서 주문 상태 재조회 |
-| 3 | 이미 체결된 주문이면 추가 처리 중단 |
-| 4 | TransactionTemplate으로 주문 상태 변경 및 Trade 저장 |
-| 5 | 트랜잭션 커밋 이후 락 해제 |
+| 1 | 주문 ID로 DB에서 계좌 ID 조회 후 `account:{id}` Redisson 락 (SpEL 평가, watchdog `leaseTime=-1`) |
+| 2 | 락 획득 후 DB에서 주문·계좌 재조회 및 상태 가드 |
+| 3 | 이미 체결된 주문 / 기존 Trade 이면 멱등 거부 (`ORDER_ALREADY_COMPLETED`) |
+| 4 | TransactionTemplate으로 주문 상태 변경 및 Trade 저장 (`uk_trade_order_id` 유니크) |
+| 5 | 트랜잭션 커밋(또는 롤백) 이후 finally에서 락 해제 |
 
 **검증 결과**
 
@@ -341,6 +341,25 @@ docker compose up -d mysql redis rabbitmq
 ```bash
 ./gradlew test
 ```
+
+계정 단위 락 / 중복 체결 하드닝 IT (Testcontainers, Docker 필요):
+
+```bash
+# Windows Docker Desktop Engine 29 예시 (기존 TCP 프록시 유지)
+set DOCKER_HOST=tcp://127.0.0.1:23750
+set DOCKER_API_VERSION=1.44
+gradlew.bat accountLockIT
+```
+
+Rabbit 병렬 체결 벤치 (`-PorderCount`, consumers `1,2,4,8` 순차, `runId`로 리포트 구분, 기존 리포트 덮어쓰지 않음):
+
+```bash
+gradlew.bat parallelBenchmark -PorderCount=1000 -Prepeats=1 -Pconsumers=1,2,4,8 -PrunId=account-lock-1 -Paccounts=1
+# 다중 계좌 모드
+gradlew.bat parallelBenchmark -PorderCount=1000 -Prepeats=1 -Pconsumers=1,2,4,8 -PrunId=multi-acct-1 -Paccounts=8
+```
+
+리포트: `build/reports/parallel-settlement/rabbit-settlement-<runId>-<timestamp>.{md,json}`
 
 ### 테스트용 시세 이벤트 API
 
