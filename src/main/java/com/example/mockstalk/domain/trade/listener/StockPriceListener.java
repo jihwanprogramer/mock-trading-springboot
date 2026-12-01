@@ -19,7 +19,6 @@ public class StockPriceListener {
 
 	@RabbitListener(queues = RabbitConfig.QUEUE_NAME)
 	public void onPriceUpdated(StockPriceEventDto event) {
-		tradeService.onPriceUpdated(event.getStockId(), event.getCurrentPrice());
+		tradeService.onPriceUpdated(event);
 	}
-
 }

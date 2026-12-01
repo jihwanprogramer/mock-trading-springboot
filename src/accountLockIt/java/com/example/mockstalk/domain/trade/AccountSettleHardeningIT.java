@@ -281,6 +281,65 @@ class AccountSettleHardeningIT {
 		assertEquals(0, countDuplicateTradeOrders());
 	}
 
+	@Test
+	@DisplayName("Stage C: BUY leaves balance unchanged; SELL credits after fee (account save only when mutated)")
+	void buyNoAccountMutation_sellCreditsBalance() {
+		Seed seed = seedAccounts(1, 2);
+		Account account = seed.accounts.get(0);
+		Stock stock = seed.stock;
+		BigDecimal balanceBefore = account.getCurrentBalance();
+
+		Order buy1 = seed.orders.get(0);
+		tradeService.tradeOrder(buy1, stock, PRICE);
+		Account afterBuy = accountRepository.findById(account.getId()).orElseThrow();
+		assertEquals(0, balanceBefore.compareTo(afterBuy.getCurrentBalance()), "BUY settle must not change cash");
+		Holdings afterBuyHoldings = holdingsRepository.findByAccountAndStock(afterBuy, stock).orElseThrow();
+		assertEquals(1L, afterBuyHoldings.getQuantity());
+
+		Order sell = orderRepository.save(Order.builder()
+			.account(account)
+			.stock(stock)
+			.quantity(1L)
+			.price(PRICE)
+			.totalPrice(PRICE)
+			.type(Type.LIMIT_SELL)
+			.orderStatus(OrderStatus.COMPLETED)
+			.build());
+		tradeService.tradeOrder(sell, stock, PRICE);
+
+		Account afterSell = accountRepository.findById(account.getId()).orElseThrow();
+		BigDecimal fee = PRICE.multiply(BigDecimal.valueOf(0.0015));
+		BigDecimal expected = balanceBefore.add(PRICE.subtract(fee));
+		assertEquals(0, expected.compareTo(afterSell.getCurrentBalance()), "SELL must credit cash minus fee");
+		Holdings afterSellHoldings = holdingsRepository.findByAccountAndStock(afterSell, stock).orElseThrow();
+		assertEquals(0L, afterSellHoldings.getQuantity());
+		assertEquals(OrderStatus.SETTLE, orderRepository.findById(sell.getId()).orElseThrow().getOrderStatus());
+		assertEquals(2, tradeRepository.count());
+		assertEquals(0, countDuplicateTradeOrders());
+	}
+
+	@Test
+	@DisplayName("Stage C: focused BUY settle timing sample (tradeOrder wall, not bench.settle)")
+	void focusedBuySettleTimingSample() {
+		int n = 20;
+		Seed seed = seedAccounts(1, n);
+		Stock stock = seed.stock;
+
+		long startNs = System.nanoTime();
+		for (Order order : seed.orders) {
+			tradeService.tradeOrder(order, stock, PRICE);
+		}
+		long elapsedMs = (System.nanoTime() - startNs) / 1_000_000L;
+		double avgMs = elapsedMs / (double)n;
+
+		assertEquals(n, tradeRepository.count());
+		assertEquals(0, countDuplicateTradeOrders());
+		assertEquals(n, orderRepository.findAll().stream().filter(o -> o.getOrderStatus() == OrderStatus.SETTLE).count());
+		System.out.printf(
+			"StageC timing sample: buys=%d totalMs=%d avgTradeOrderMs=%.2f (includes outside findAccountId + lock + TX)%n",
+			n, elapsedMs, avgMs);
+	}
+
 	private Seed seedAccounts(int accountCount, int totalOrders) {
 		String suffix = UUID.randomUUID().toString().substring(0, 8);
 		User user = userRepository.save(User.builder()

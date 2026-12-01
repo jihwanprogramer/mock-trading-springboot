@@ -50,6 +50,14 @@ sourceSets {
         compileClasspath += sourceSets.main.output + configurations.testCompileClasspath
         runtimeClasspath += output + compileClasspath + configurations.testRuntimeClasspath
     }
+    // Isolated WS→Rabbit price-bridge unit tests (src/test has unrelated compile breaks)
+    priceBridgeTest {
+        java {
+            srcDirs = ['src/priceBridgeTest/java']
+        }
+        compileClasspath += sourceSets.main.output + configurations.testCompileClasspath
+        runtimeClasspath += output + compileClasspath + configurations.testRuntimeClasspath
+    }
 }
 
 configurations {
@@ -62,6 +70,11 @@ configurations {
     accountLockItRuntimeOnly.extendsFrom testRuntimeOnly
     accountLockItCompileOnly.extendsFrom testCompileOnly
     accountLockItAnnotationProcessor.extendsFrom testAnnotationProcessor
+
+    priceBridgeTestImplementation.extendsFrom testImplementation
+    priceBridgeTestRuntimeOnly.extendsFrom testRuntimeOnly
+    priceBridgeTestCompileOnly.extendsFrom testCompileOnly
+    priceBridgeTestAnnotationProcessor.extendsFrom testAnnotationProcessor
 }
 
 dependencies {
@@ -120,6 +133,33 @@ tasks.named('test') {
     }
 }
 
+tasks.register('priceBridgeTest', Test) {
+    description = 'WS→Redis→Rabbit price-bridge unit tests (change-gate, dup/stale, multi-symbol) + optional real-broker confirm IT'
+    group = 'verification'
+    testClassesDirs = sourceSets.priceBridgeTest.output.classesDirs
+    classpath = sourceSets.priceBridgeTest.runtimeClasspath
+    useJUnitPlatform()
+    // Forward Docker/Testcontainers env for @Tag("real-broker") StockPricePublishConfirmIT
+    ['DOCKER_HOST', 'DOCKER_API_VERSION', 'DOCKER_CONTEXT', 'DOCKER_CONFIG',
+     'TESTCONTAINERS_HOST_OVERRIDE', 'TESTCONTAINERS_RYUK_DISABLED'].each { name ->
+        def value = System.getenv(name)
+        if (value != null && !value.isBlank()) {
+            environment name, value
+        }
+    }
+    def dockerHost = System.getenv('DOCKER_HOST') ?: System.getProperty('docker.host')
+    if (dockerHost) {
+        systemProperty 'docker.host', dockerHost
+    }
+    def apiVersion = System.getenv('DOCKER_API_VERSION') ?: System.getProperty('api.version') ?: '1.44'
+    systemProperty 'api.version', apiVersion
+    outputs.upToDateWhen { false }
+    testLogging {
+        showStandardStreams = true
+        events 'passed', 'skipped', 'failed', 'standardOut', 'standardError'
+    }
+}
+
 tasks.register('accountLockIT', Test) {
     description = 'Account-scoped lock + duplicate settle hardening integration tests (Testcontainers)'
     group = 'verification'
@@ -130,6 +170,8 @@ tasks.register('accountLockIT', Test) {
     }
     filter {
         includeTestsMatching '*.AccountSettleHardeningIT'
+        includeTestsMatching '*.StockPriceListenerRedeliveryIT'
+        includeTestsMatching '*.PriceEventSettleE2EIT'
     }
     ['DOCKER_HOST', 'DOCKER_API_VERSION', 'DOCKER_CONTEXT', 'DOCKER_CONFIG',
      'TESTCONTAINERS_HOST_OVERRIDE', 'TESTCONTAINERS_RYUK_DISABLED'].each { name ->
@@ -156,6 +198,7 @@ def parallelBenchOrderCount = (project.findProperty('orderCount') ?: '1000').toS
 def parallelBenchRepeats = (project.findProperty('repeats') ?: '3').toString()
 def parallelBenchConsumers = (project.findProperty('consumers') ?: '1,2,4,8').toString()
 def parallelBenchAccounts = (project.findProperty('accounts') ?: '1').toString()
+def parallelBenchWarmupPerConsumer = (project.findProperty('warmupPerConsumer') ?: '0').toString()
 def parallelBenchRunId = (project.findProperty('runId')
     ?: ("run-" + java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern('yyyyMMdd-HHmmss')))).toString()
 
@@ -194,6 +237,7 @@ def configureParallelSettlementTask = { Test task ->
     task.systemProperty 'bench.repeats', parallelBenchRepeats
     task.systemProperty 'bench.consumers', parallelBenchConsumers
     task.systemProperty 'bench.accounts', parallelBenchAccounts
+    task.systemProperty 'bench.warmupPerConsumer', parallelBenchWarmupPerConsumer
     task.systemProperty 'bench.runId', parallelBenchRunId
     // Optional: host Pushgateway when using docker-compose.observability.yml
     if (project.hasProperty('pushgatewayUrl')) {
@@ -218,8 +262,8 @@ def configureParallelSettlementTask = { Test task ->
         showStandardStreams = true
         events 'passed', 'skipped', 'failed', 'standardOut', 'standardError'
     }
-    // Allow long settle runs (esp. high orderCount under account Redisson lock)
-    task.timeout = java.time.Duration.ofMinutes(60)
+    // Allow long settle runs (10k × consumers × repeats + optional warmup)
+    task.timeout = java.time.Duration.ofMinutes(240)
 }
 
 tasks.register('parallelBenchmark', Test) {

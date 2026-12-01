@@ -11,6 +11,12 @@ import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+/**
+ * stock.price topology. Publisher confirms are enabled via
+ * {@code spring.rabbitmq.publisher-confirm-type=correlated} so
+ * {@link com.example.mockstalk.domain.trade.service.StockPriceEventPublisher} can wait on
+ * {@link org.springframework.amqp.rabbit.connection.CorrelationData}.
+ */
 @Configuration
 public class RabbitConfig {
 
@@ -42,6 +48,8 @@ public class RabbitConfig {
 	public RabbitTemplate rabbitTemplate(ConnectionFactory connectionFactory) {
 		RabbitTemplate template = new RabbitTemplate(connectionFactory);
 		template.setMessageConverter(messageConverter());
+		// Unroutable messages return to the template; confirm wait still fails closed on timeout/NACK.
+		template.setMandatory(true);
 		return template;
 	}
 }

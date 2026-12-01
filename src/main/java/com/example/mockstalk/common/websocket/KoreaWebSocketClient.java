@@ -1,5 +1,6 @@
 package com.example.mockstalk.common.websocket;
 
+import java.math.BigDecimal;
 import java.net.URI;
 import java.time.Duration;
 import java.util.HashMap;
@@ -17,6 +18,8 @@ import org.springframework.stereotype.Component;
 import com.example.mockstalk.common.error.CustomRuntimeException;
 import com.example.mockstalk.common.error.ExceptionCode;
 import com.example.mockstalk.domain.stock.repository.StockRepository;
+import com.example.mockstalk.domain.trade.service.StockPriceEventPublisher;
+import com.example.mockstalk.domain.trade.timing.EventSettleTimingProbe;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -43,12 +46,15 @@ public class KoreaWebSocketClient {
 	private final ObjectMapper objectMapper = new ObjectMapper();
 	private final RedisTemplate<String, Object> redisTemplate;
 	private final StockRepository stockRepository;
+	private final StockPriceEventPublisher stockPriceEventPublisher;
 	private boolean reconnecting = false;
 	private final BlockingQueue<RetryMessage> messageQueue = new LinkedBlockingQueue<>();
 
 	private static final int THREAD_COUNT = 10;
 	private static final int MAX_RETRY = 5;
 	private static final int WS_CONNECT_DELAY_MS = 200;
+	static final String STOCK_PRICE_KEY_PREFIX = "stockPrice::";
+	static final String STOCK_CODE_ID_KEY_PREFIX = "stockCode:";
 
 	public String getApprovalKey() {
 		String approvalKey = (String)redisTemplate.opsForValue().get("approvalKey::koreainvestment");
@@ -177,8 +183,7 @@ public class KoreaWebSocketClient {
 				String code = fields[0];        // 종목코드
 				String price = fields[2];       // 현재가
 
-				redisTemplate.opsForValue().set("stockPrice::" + code, price, Duration.ofMinutes(5));
-				System.out.printf("[%s] 현재가 %s 저장됨%n", code, price);
+				processPriceTick(code, price);
 			}
 
 		} catch (JsonProcessingException e) {
@@ -187,6 +192,72 @@ public class KoreaWebSocketClient {
 		} catch (Exception e) {
 			log.error("예상치 못한 오류 발생: {}", message, e);
 		}
+	}
+
+	/**
+	 * Change-gated Redis + Rabbit bridge (P2: publish-then-SET).
+	 * <p>
+	 * <strong>First-tick policy:</strong> when {@code stockPrice::{code}} is absent, the tick is
+	 * treated as a change from absent → publish with confirm/retry, then SET Redis on ACK.
+	 * <p>
+	 * Same-price path: TTL refresh SET only (no publish). Change path: resolve {@code stockId}
+	 * first (fail closed — no Redis advance), publish with bounded retry (same {@code eventId}
+	 * within the tick), SET Redis only after publisher confirm ACK. Publish failure leaves Redis
+	 * unchanged so an identical later tick retries.
+	 *
+	 * @return true when Rabbit publish was confirmed and Redis was advanced
+	 */
+	public boolean processPriceTick(String code, String price) {
+		String redisKey = STOCK_PRICE_KEY_PREFIX + code;
+		Object previous = redisTemplate.opsForValue().get(redisKey);
+		String previousPrice = previous == null ? null : String.valueOf(previous);
+		boolean changed = previousPrice == null || !previousPrice.equals(price);
+
+		if (!changed) {
+			redisTemplate.opsForValue().set(redisKey, price, Duration.ofMinutes(5));
+			System.out.printf("[%s] 현재가 %s TTL 갱신 (changed=false)%n", code, price);
+			return false;
+		}
+
+		Long stockId = resolveStockId(code);
+		if (stockId == null) {
+			// Fail closed: do not advance change-gate without a publishable stockId.
+			return false;
+		}
+
+		try {
+			long ingressStartNs = System.nanoTime();
+			var published = stockPriceEventPublisher.publishChangedPrice(
+				stockId, code, new BigDecimal(price));
+			if (published.isEmpty()) {
+				log.error("시세 이벤트 발행 실패(재시도 소진); Redis 변경 없음. code={}, price={}", code, price);
+				return false;
+			}
+			redisTemplate.opsForValue().set(redisKey, price, Duration.ofMinutes(5));
+			if (EventSettleTimingProbe.isEnabled()) {
+				EventSettleTimingProbe.recordIngressA(
+					stockId, published.get().getEventId(), System.nanoTime() - ingressStartNs);
+			}
+			System.out.printf("[%s] 현재가 %s 발행 확인 후 저장됨%n", code, price);
+			return true;
+		} catch (RuntimeException e) {
+			log.error("시세 이벤트 발행 중 오류; Redis 변경 없음. code={}, price={}", code, price, e);
+			return false;
+		}
+	}
+
+	private Long resolveStockId(String code) {
+		Object value = redisTemplate.opsForValue().get(STOCK_CODE_ID_KEY_PREFIX + code);
+		if (value == null) {
+			log.warn("종목 ID 매핑이 없어 이벤트를 발행하지 않음. code={}", code);
+			return null;
+		}
+		if (!(value instanceof Number number)) {
+			log.error("Redis stockCode 매핑 타입이 올바르지 않음. code={}, type={}", code,
+				value.getClass().getName());
+			return null;
+		}
+		return number.longValue();
 	}
 
 	public String buildSubscribeMessage(String stockCode, String approvalKey) throws Exception {
