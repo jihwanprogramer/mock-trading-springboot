@@ -1,0 +1,586 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "type": "text",
+      "id": 100,
+      "title": "",
+      "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
+      "transparent": true,
+      "options": {
+        "mode": "markdown",
+        "content": "# Mockstalk | Architecture Benchmark\n**Scheduler vs RabbitMQ · E2E Settlement Latency** *(plus three-way Optimized arm below)*"
+      }
+    },
+    {
+      "type": "text",
+      "id": 101,
+      "title": "",
+      "gridPos": { "h": 2, "w": 24, "x": 0, "y": 3 },
+      "transparent": true,
+      "options": {
+        "mode": "markdown",
+        "content": "### TEST CONFIGURATION"
+      }
+    },
+    {
+      "type": "stat",
+      "id": 1,
+      "title": "Pending Orders",
+      "gridPos": { "h": 3, "w": 4, "x": 0, "y": 5 },
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "testdata" },
+      "targets": [{
+        "refId": "A",
+        "datasource": { "type": "grafana-testdata-datasource", "uid": "testdata" },
+        "scenarioId": "csv_content",
+        "csvContent": "value\n10000"
+      }],
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": { "mode": "fixed", "fixedColor": "#3d3d3d" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "#3d3d3d", "value": null }] }
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "id": 2,
+      "title": "Stock Symbols",
+      "gridPos": { "h": 3, "w": 4, "x": 4, "y": 5 },
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "testdata" },
+      "targets": [{
+        "refId": "A",
+        "datasource": { "type": "grafana-testdata-datasource", "uid": "testdata" },
+        "scenarioId": "csv_content",
+        "csvContent": "value\n30"
+      }],
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": { "mode": "fixed", "fixedColor": "#3d3d3d" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "#3d3d3d", "value": null }] }
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "id": 3,
+      "title": "Test Repeats",
+      "gridPos": { "h": 3, "w": 4, "x": 8, "y": 5 },
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "testdata" },
+      "targets": [{
+        "refId": "A",
+        "datasource": { "type": "grafana-testdata-datasource", "uid": "testdata" },
+        "scenarioId": "csv_content",
+        "csvContent": "value\n3"
+      }],
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": { "mode": "fixed", "fixedColor": "#3d3d3d" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "#3d3d3d", "value": null }] }
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "id": 4,
+      "title": "Scheduler Interval",
+      "gridPos": { "h": 3, "w": 4, "x": 12, "y": 5 },
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "testdata" },
+      "targets": [{
+        "refId": "A",
+        "datasource": { "type": "grafana-testdata-datasource", "uid": "testdata" },
+        "scenarioId": "csv_content",
+        "csvContent": "label\n1 sec"
+      }],
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "/.*/", "values": false },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "fixed", "fixedColor": "#3d3d3d" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "#3d3d3d", "value": null }] }
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "id": 5,
+      "title": "RabbitMQ Consumers",
+      "gridPos": { "h": 3, "w": 4, "x": 16, "y": 5 },
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "testdata" },
+      "targets": [{
+        "refId": "A",
+        "datasource": { "type": "grafana-testdata-datasource", "uid": "testdata" },
+        "scenarioId": "csv_content",
+        "csvContent": "value\n1"
+      }],
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": { "mode": "fixed", "fixedColor": "#3d3d3d" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "#3d3d3d", "value": null }] }
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "id": 6,
+      "title": "Scenario Window",
+      "gridPos": { "h": 3, "w": 4, "x": 20, "y": 5 },
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "testdata" },
+      "targets": [{
+        "refId": "A",
+        "datasource": { "type": "grafana-testdata-datasource", "uid": "testdata" },
+        "scenarioId": "csv_content",
+        "csvContent": "label\n60 sec"
+      }],
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "/.*/", "values": false },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "fixed", "fixedColor": "#3d3d3d" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "#3d3d3d", "value": null }] }
+        }
+      }
+    },
+    {
+      "type": "text",
+      "id": 110,
+      "title": "",
+      "gridPos": { "h": 2, "w": 24, "x": 0, "y": 8 },
+      "transparent": true,
+      "options": {
+        "mode": "markdown",
+        "content": "### TWO-WAY (prior portfolio) · L03 · Scheduler vs RabbitMQ\nRandom Price Change → SETTLE · Mean of 3 Runs · JSONL `large-10000-2026-12-06T22-26-51`"
+      }
+    },
+    {
+      "type": "barchart",
+      "id": 10,
+      "title": "Average E2E Settlement Latency (2-bar · prior)",
+      "description": "Random Price Change → SETTLE · L03 · Mean of 3 Runs. Source L03_reactivity_orders10000 latencyAvgMs from large-10000-2026-12-06T22-26-51.jsonl. Scheduler (2764+1954+1949)/3 = 2222.333… ms. RabbitMQ (43+41+41)/3 = 41.666… ms.",
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 10 },
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "testdata" },
+      "targets": [{
+        "refId": "A",
+        "datasource": { "type": "grafana-testdata-datasource", "uid": "testdata" },
+        "scenarioId": "csv_content",
+        "csvContent": "Architecture,Latency\nScheduler,2222.3333333333335\nRabbitMQ,41.666666666666664"
+      }],
+      "options": {
+        "xField": "Architecture",
+        "orientation": "horizontal",
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "showValue": "always",
+        "stacking": "none",
+        "groupWidth": 0.7,
+        "barWidth": 0.55,
+        "barRadius": 0,
+        "fullHighlight": false,
+        "tooltip": { "mode": "single", "sort": "none" },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false,
+          "calcs": []
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 2,
+          "min": 0,
+          "custom": {
+            "axisPlacement": "auto",
+            "axisLabel": "Latency (ms) · Lower is better",
+            "axisSoftMin": 0,
+            "fillOpacity": 100,
+            "gradientMode": "none",
+            "lineWidth": 0,
+            "scaleDistribution": { "type": "linear" }
+          },
+          "color": { "mode": "thresholds" },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "#1f77b4", "value": null },
+              { "color": "#808080", "value": 100 }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Architecture" },
+            "properties": [
+              { "id": "custom.axisPlacement", "value": "hidden" }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Latency" },
+            "properties": [
+              { "id": "unit", "value": "none" },
+              { "id": "decimals", "value": 2 },
+              { "id": "min", "value": 0 },
+              { "id": "custom.axisSoftMin", "value": 0 },
+              { "id": "displayName", "value": "ms" },
+              {
+                "id": "color",
+                "value": { "mode": "thresholds" }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    { "color": "#1f77b4", "value": null },
+                    { "color": "#808080", "value": 100 }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "table",
+      "id": 20,
+      "title": "",
+      "gridPos": { "h": 4, "w": 24, "x": 0, "y": 19 },
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "testdata" },
+      "targets": [{
+        "refId": "A",
+        "datasource": { "type": "grafana-testdata-datasource", "uid": "testdata" },
+        "scenarioId": "csv_content",
+        "csvContent": "Architecture,Run 1,Run 2,Run 3,Mean\nScheduler,2764,1954,1949,2222.3333333333335\nRabbitMQ,43,41,41,41.666666666666664"
+      }],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": { "show": false, "reducer": ["sum"], "countRows": false, "fields": "" }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "center",
+            "cellOptions": { "type": "auto" },
+            "inspect": false
+          },
+          "decimals": 2
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Architecture" },
+            "properties": [
+              { "id": "custom.align", "value": "left" },
+              { "id": "decimals", "value": null },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Scheduler": { "text": "Scheduler", "color": "#808080", "index": 0 },
+                      "RabbitMQ": { "text": "RabbitMQ", "color": "#1f77b4", "index": 1 }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": { "type": "color-text" }
+              }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Run 1" },
+            "properties": [
+              { "id": "decimals", "value": 0 },
+              { "id": "unit", "value": "none" }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Run 2" },
+            "properties": [
+              { "id": "decimals", "value": 0 },
+              { "id": "unit", "value": "none" }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Run 3" },
+            "properties": [
+              { "id": "decimals", "value": 0 },
+              { "id": "unit", "value": "none" }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Mean" },
+            "properties": [
+              { "id": "decimals", "value": 2 },
+              { "id": "unit", "value": "none" },
+              { "id": "custom.width", "value": 120 }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "text",
+      "id": 111,
+      "title": "",
+      "gridPos": { "h": 3, "w": 24, "x": 0, "y": 23 },
+      "transparent": true,
+      "options": {
+        "mode": "markdown",
+        "content": "### THREE-WAY · S4 · Legacy Scheduler vs Optimized Scheduler vs RabbitMQ\n**Conditions:** S4 price→SETTLE · **10,000** pending · **30** stocks · **60s** window · **3** repeats · stamp `2026-12-10T14-10-12` Asia/Seoul  \nMeans from `threeway-10000-2026-12-10T14-10-12.jsonl` latAvg: Legacy (3807+3151+3179)/3 · Optimized (107+91+80)/3 · RabbitMQ (54+42+42)/3"
+      }
+    },
+    {
+      "type": "barchart",
+      "id": 11,
+      "title": "Average E2E Settlement Latency (3-bar · three-way S4)",
+      "description": "S4 · 10,000 pending · 30 stocks · 60s · 3 repeats. Means of repeat latAvg from threeway-10000-2026-12-10T14-10-12.jsonl: Legacy Scheduler 3379; Optimized Scheduler 92.66666666666667; RabbitMQ 46.",
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 26 },
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "testdata" },
+      "targets": [{
+        "refId": "A",
+        "datasource": { "type": "grafana-testdata-datasource", "uid": "testdata" },
+        "scenarioId": "csv_content",
+        "csvContent": "Architecture,Latency\nLegacy Scheduler,3379\nOptimized Scheduler,92.66666666666667\nRabbitMQ,46"
+      }],
+      "options": {
+        "xField": "Architecture",
+        "orientation": "horizontal",
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "showValue": "always",
+        "stacking": "none",
+        "groupWidth": 0.7,
+        "barWidth": 0.55,
+        "barRadius": 0,
+        "fullHighlight": false,
+        "tooltip": { "mode": "single", "sort": "none" },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false,
+          "calcs": []
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 2,
+          "min": 0,
+          "custom": {
+            "axisPlacement": "auto",
+            "axisLabel": "Latency (ms) · Lower is better",
+            "axisSoftMin": 0,
+            "fillOpacity": 100,
+            "gradientMode": "none",
+            "lineWidth": 0,
+            "scaleDistribution": { "type": "linear" }
+          },
+          "color": { "mode": "thresholds" },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "#1f77b4", "value": null },
+              { "color": "#2ca02c", "value": 50 },
+              { "color": "#808080", "value": 100 }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Architecture" },
+            "properties": [
+              { "id": "custom.axisPlacement", "value": "hidden" }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Latency" },
+            "properties": [
+              { "id": "unit", "value": "none" },
+              { "id": "decimals", "value": 2 },
+              { "id": "min", "value": 0 },
+              { "id": "custom.axisSoftMin", "value": 0 },
+              { "id": "displayName", "value": "ms" },
+              {
+                "id": "color",
+                "value": { "mode": "thresholds" }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    { "color": "#1f77b4", "value": null },
+                    { "color": "#2ca02c", "value": 50 },
+                    { "color": "#808080", "value": 100 }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "table",
+      "id": 21,
+      "title": "",
+      "gridPos": { "h": 5, "w": 24, "x": 0, "y": 35 },
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "testdata" },
+      "targets": [{
+        "refId": "A",
+        "datasource": { "type": "grafana-testdata-datasource", "uid": "testdata" },
+        "scenarioId": "csv_content",
+        "csvContent": "Architecture,Run 1,Run 2,Run 3,Mean\nLegacy Scheduler,3807,3151,3179,3379\nOptimized Scheduler,107,91,80,92.66666666666667\nRabbitMQ,54,42,42,46"
+      }],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": { "show": false, "reducer": ["sum"], "countRows": false, "fields": "" }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "center",
+            "cellOptions": { "type": "auto" },
+            "inspect": false
+          },
+          "decimals": 2
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Architecture" },
+            "properties": [
+              { "id": "custom.align", "value": "left" },
+              { "id": "decimals", "value": null },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Legacy Scheduler": { "text": "Legacy Scheduler", "color": "#808080", "index": 0 },
+                      "Optimized Scheduler": { "text": "Optimized Scheduler", "color": "#2ca02c", "index": 1 },
+                      "RabbitMQ": { "text": "RabbitMQ", "color": "#1f77b4", "index": 2 }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": { "type": "color-text" }
+              }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Run 1" },
+            "properties": [
+              { "id": "decimals", "value": 0 },
+              { "id": "unit", "value": "none" }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Run 2" },
+            "properties": [
+              { "id": "decimals", "value": 0 },
+              { "id": "unit", "value": "none" }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Run 3" },
+            "properties": [
+              { "id": "decimals", "value": 0 },
+              { "id": "unit", "value": "none" }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Mean" },
+            "properties": [
+              { "id": "decimals", "value": 2 },
+              { "id": "unit", "value": "none" },
+              { "id": "custom.width", "value": 120 }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "text",
+      "id": 30,
+      "title": "",
+      "gridPos": { "h": 5, "w": 24, "x": 0, "y": 40 },
+      "transparent": true,
+      "options": {
+        "mode": "markdown",
+        "content": "**Unit: ms**  \n**2-bar (prior L03):** 2222.33 → 41.67 (−98.13%) · JSONL `large-10000-2026-12-06T22-26-51`  \n**3-bar (S4 three-way):** Legacy 3379 → Optimized 92.666… → RabbitMQ 46 · JSONL `threeway-10000-2026-12-10T14-10-12`  \n\n**Environment & evidence** · Java 17 / MySQL 8 / Redis 7 / RabbitMQ 3 / Testcontainers · Git `81d3b8f7` · Asia/Seoul"
+      }
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["mockstalk", "portfolio", "e2e-settle-latency", "architecture-benchmark", "three-way"],
+  "templating": { "list": [] },
+  "time": { "from": "now-1h", "to": "now" },
+  "timepicker": { "hidden": true },
+  "timezone": "browser",
+  "title": "Mockstalk Architecture Benchmark E2E Settle Latency",
+  "uid": "mockstalk-e2e-settle-latency-10k",
+  "version": 6,
+  "refresh": ""
+}
