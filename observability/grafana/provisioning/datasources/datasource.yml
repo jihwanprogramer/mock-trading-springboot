@@ -7,3 +7,10 @@ datasources:
     url: http://prometheus:9090
     isDefault: true
     editable: false
+
+  - name: TestData
+    type: grafana-testdata-datasource
+    uid: testdata
+    access: proxy
+    isDefault: false
+    editable: false

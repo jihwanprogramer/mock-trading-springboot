@@ -194,6 +194,185 @@ tasks.register('accountLockIT', Test) {
     timeout = java.time.Duration.ofMinutes(30)
 }
 
+tasks.register('schedulerOptimizedRabbitSmokeIT', Test) {
+    description = 'Three-way smoke: Legacy / Optimized / Rabbit integrity (small data)'
+    group = 'verification'
+    testClassesDirs = sourceSets.accountLockIt.output.classesDirs
+    classpath = sourceSets.accountLockIt.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'three-way-smoke'
+    }
+    filter {
+        includeTestsMatching '*.SchedulerOptimizedRabbitThreeWayIT'
+    }
+    ['DOCKER_HOST', 'DOCKER_API_VERSION', 'DOCKER_CONTEXT', 'DOCKER_CONFIG',
+     'TESTCONTAINERS_HOST_OVERRIDE', 'TESTCONTAINERS_RYUK_DISABLED'].each { name ->
+        def value = System.getenv(name)
+        if (value != null && !value.isBlank()) {
+            environment name, value
+        }
+    }
+    def dockerHost = System.getenv('DOCKER_HOST') ?: System.getProperty('docker.host')
+    if (dockerHost) {
+        systemProperty 'docker.host', dockerHost
+    }
+    def apiVersion = System.getenv('DOCKER_API_VERSION') ?: System.getProperty('api.version') ?: '1.44'
+    systemProperty 'api.version', apiVersion
+    outputs.upToDateWhen { false }
+    testLogging {
+        showStandardStreams = true
+        events 'passed', 'skipped', 'failed', 'standardOut', 'standardError'
+    }
+    timeout = java.time.Duration.ofMinutes(30)
+}
+
+tasks.register('schedulerOptimizedRabbitThreeWayIT', Test) {
+    description = 'Three-way 10k S1/S3/S4: Legacy vs Optimized vs Rabbit (Testcontainers)'
+    group = 'verification'
+    testClassesDirs = sourceSets.accountLockIt.output.classesDirs
+    classpath = sourceSets.accountLockIt.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'three-way-10k'
+    }
+    filter {
+        includeTestsMatching '*.SchedulerOptimizedRabbitThreeWayIT'
+    }
+    ['DOCKER_HOST', 'DOCKER_API_VERSION', 'DOCKER_CONTEXT', 'DOCKER_CONFIG',
+     'TESTCONTAINERS_HOST_OVERRIDE', 'TESTCONTAINERS_RYUK_DISABLED'].each { name ->
+        def value = System.getenv(name)
+        if (value != null && !value.isBlank()) {
+            environment name, value
+        }
+    }
+    def dockerHost = System.getenv('DOCKER_HOST') ?: System.getProperty('docker.host')
+    if (dockerHost) {
+        systemProperty 'docker.host', dockerHost
+    }
+    def apiVersion = System.getenv('DOCKER_API_VERSION') ?: System.getProperty('api.version') ?: '1.44'
+    systemProperty 'api.version', apiVersion
+    systemProperty 'compare.repeats', (project.findProperty('compareRepeats') ?: '3').toString()
+    systemProperty 'compare.windowSeconds', (project.findProperty('compareWindowSeconds') ?: '60').toString()
+    systemProperty 'compare.orderCount', (project.findProperty('compareOrderCount') ?: '10000').toString()
+    systemProperty 'compare.stocks', (project.findProperty('compareStocks') ?: '30').toString()
+    jvmArgs '-Xms512m', '-Xmx4g'
+    outputs.upToDateWhen { false }
+    testLogging {
+        showStandardStreams = true
+        events 'passed', 'skipped', 'failed', 'standardOut', 'standardError'
+    }
+    timeout = java.time.Duration.ofMinutes(180)
+}
+
+tasks.register('schedulerVsRabbitIT', Test) {
+    description = 'Scheduler vs Rabbit comparative validation (Testcontainers; portfolio goals 1–4)'
+    group = 'verification'
+    testClassesDirs = sourceSets.accountLockIt.output.classesDirs
+    classpath = sourceSets.accountLockIt.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'scheduler-vs-rabbit'
+    }
+    filter {
+        includeTestsMatching '*.SchedulerVsRabbitComparisonIT'
+    }
+    ['DOCKER_HOST', 'DOCKER_API_VERSION', 'DOCKER_CONTEXT', 'DOCKER_CONFIG',
+     'TESTCONTAINERS_HOST_OVERRIDE', 'TESTCONTAINERS_RYUK_DISABLED'].each { name ->
+        def value = System.getenv(name)
+        if (value != null && !value.isBlank()) {
+            environment name, value
+        }
+    }
+    def dockerHost = System.getenv('DOCKER_HOST') ?: System.getProperty('docker.host')
+    if (dockerHost) {
+        systemProperty 'docker.host', dockerHost
+    }
+    def apiVersion = System.getenv('DOCKER_API_VERSION') ?: System.getProperty('api.version') ?: '1.44'
+    systemProperty 'api.version', apiVersion
+    systemProperty 'compare.repeats', (project.findProperty('compareRepeats') ?: '3').toString()
+    systemProperty 'compare.idleSeconds', (project.findProperty('compareIdleSeconds') ?: '60').toString()
+    outputs.upToDateWhen { false }
+    testLogging {
+        showStandardStreams = true
+        events 'passed', 'skipped', 'failed', 'standardOut', 'standardError'
+    }
+    timeout = java.time.Duration.ofMinutes(60)
+}
+
+tasks.register('schedulerVsRabbitLargeIT', Test) {
+    description = 'Portfolio-scale Scheduler vs Rabbit (10k pilot / 100k extend; Testcontainers)'
+    group = 'verification'
+    testClassesDirs = sourceSets.accountLockIt.output.classesDirs
+    classpath = sourceSets.accountLockIt.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'scheduler-vs-rabbit-large'
+        excludeTags 'scheduler-vs-rabbit-rabbit-only'
+    }
+    filter {
+        includeTestsMatching '*.SchedulerVsRabbitLargeScaleIT'
+    }
+    ['DOCKER_HOST', 'DOCKER_API_VERSION', 'DOCKER_CONTEXT', 'DOCKER_CONFIG',
+     'TESTCONTAINERS_HOST_OVERRIDE', 'TESTCONTAINERS_RYUK_DISABLED'].each { name ->
+        def value = System.getenv(name)
+        if (value != null && !value.isBlank()) {
+            environment name, value
+        }
+    }
+    def dockerHost = System.getenv('DOCKER_HOST') ?: System.getProperty('docker.host')
+    if (dockerHost) {
+        systemProperty 'docker.host', dockerHost
+    }
+    def apiVersion = System.getenv('DOCKER_API_VERSION') ?: System.getProperty('api.version') ?: '1.44'
+    systemProperty 'api.version', apiVersion
+    systemProperty 'compare.repeats', (project.findProperty('compareRepeats') ?: '3').toString()
+    systemProperty 'compare.windowSeconds', (project.findProperty('compareWindowSeconds') ?: '60').toString()
+    systemProperty 'compare.orderCount', (project.findProperty('compareOrderCount') ?: '10000').toString()
+    systemProperty 'compare.stocks', (project.findProperty('compareStocks') ?: '30').toString()
+    // Give the IT heap headroom for 10k/100k entity materialization on scheduler ticks
+    jvmArgs '-Xms512m', '-Xmx4g'
+    outputs.upToDateWhen { false }
+    testLogging {
+        showStandardStreams = true
+        events 'passed', 'skipped', 'failed', 'standardOut', 'standardError'
+    }
+    timeout = java.time.Duration.ofMinutes(180)
+}
+
+tasks.register('schedulerVsRabbitRabbitOnlyIT', Test) {
+    description = 'Rabbit-only large-scale validation (no Scheduler; for 100k after Sched overload)'
+    group = 'verification'
+    testClassesDirs = sourceSets.accountLockIt.output.classesDirs
+    classpath = sourceSets.accountLockIt.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'scheduler-vs-rabbit-rabbit-only'
+    }
+    filter {
+        includeTestsMatching '*.SchedulerVsRabbitLargeScaleIT'
+    }
+    ['DOCKER_HOST', 'DOCKER_API_VERSION', 'DOCKER_CONTEXT', 'DOCKER_CONFIG',
+     'TESTCONTAINERS_HOST_OVERRIDE', 'TESTCONTAINERS_RYUK_DISABLED'].each { name ->
+        def value = System.getenv(name)
+        if (value != null && !value.isBlank()) {
+            environment name, value
+        }
+    }
+    def dockerHost = System.getenv('DOCKER_HOST') ?: System.getProperty('docker.host')
+    if (dockerHost) {
+        systemProperty 'docker.host', dockerHost
+    }
+    def apiVersion = System.getenv('DOCKER_API_VERSION') ?: System.getProperty('api.version') ?: '1.44'
+    systemProperty 'api.version', apiVersion
+    systemProperty 'compare.repeats', (project.findProperty('compareRepeats') ?: '3').toString()
+    systemProperty 'compare.windowSeconds', (project.findProperty('compareWindowSeconds') ?: '60').toString()
+    systemProperty 'compare.orderCount', (project.findProperty('compareOrderCount') ?: '100000').toString()
+    systemProperty 'compare.stocks', (project.findProperty('compareStocks') ?: '30').toString()
+    jvmArgs '-Xms512m', '-Xmx4g'
+    outputs.upToDateWhen { false }
+    testLogging {
+        showStandardStreams = true
+        events 'passed', 'skipped', 'failed', 'standardOut', 'standardError'
+    }
+    timeout = java.time.Duration.ofMinutes(180)
+}
+
 def parallelBenchOrderCount = (project.findProperty('orderCount') ?: '1000').toString()
 def parallelBenchRepeats = (project.findProperty('repeats') ?: '3').toString()
 def parallelBenchConsumers = (project.findProperty('consumers') ?: '1,2,4,8').toString()
